@@ -1,14 +1,11 @@
 # Pruebas de las funcionalidades 2 y 3.
-# Como grafo.py no esta en el repositorio, se usa un grafo de prueba con la misma
-# interfaz que usa dijkstra.py: adyacencia, obtener_vecinos(), existe_lugar() y
-# conexion.destino / conexion.obtener_peso(criterio).
-# Para probar con el grafo real: reemplazar GrafoPrueba por la clase de grafo.py.
+# Usa un grafo de prueba con la misma interfaz que espera dijkstra.py.
 import itertools
 import random
 
-from dijkstra import CRITERIOS
-from rutas_multiples import (ruta_varios_destinos, ruta_personalizada, unir_tramos,
-                             MAX_DESTINOS)
+from edd.dijkstra import CRITERIOS
+from edd.rutas_multiples import (ruta_varios_destinos, ruta_personalizada, unir_tramos,
+                                 MAX_DESTINOS)
 
 INF = float("inf")
 

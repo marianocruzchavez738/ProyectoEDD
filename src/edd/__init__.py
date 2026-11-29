@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from edd!")
+"""Paquete del proyecto EDD."""

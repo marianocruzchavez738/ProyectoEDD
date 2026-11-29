@@ -1,6 +1,6 @@
 from itertools import permutations
 
-from dijkstra import dijkstra, reconstruir_camino, CRITERIOS, UNIDADES
+from .dijkstra import dijkstra, reconstruir_camino, CRITERIOS, UNIDADES
 
 # Con n destinos hay n! ordenes posibles (8! = 40 320), por eso se limita la cantidad
 MAX_DESTINOS = 8
