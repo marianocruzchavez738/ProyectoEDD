@@ -1,5 +1,5 @@
-import os
-import threading
+import json
+import urllib.request
 
 import pydeck as pdk
 import streamlit as st
@@ -8,52 +8,13 @@ from edd.datos_lima import cargar_grafo
 from edd.dijkstra import CRITERIOS, UNIDADES, ruta_simple
 from edd.rutas_multiples import ruta_personalizada, ruta_varios_destinos
 
-PBF = "peru-latest.osm.pbf"
-BBOX = (-77.20, -12.45, -76.75, -11.95)  # zona amplia de Lima
-MAX_VIAS = 30_000
-
 
 @st.cache_resource
 def obtener_grafo():
     return cargar_grafo()
 
 
-def cargar_calles():
-    # carga opcional de calles desde el .pbf
-    estado = {"vias": [], "fin": False}
-    if not os.path.exists(PBF):
-        estado["fin"] = True
-        estado["error"] = "No se encontro el archivo .pbf, se muestra solo la ruta."
-        return estado
 
-    def cargar():
-        try:
-            import osmium
-
-            x0, y0, x1, y1 = BBOX
-            fp = (
-                osmium.FileProcessor(PBF, osmium.osm.WAY)
-                .with_locations()
-                .with_filter(osmium.filter.KeyFilter("highway"))
-            )
-            for way in fp:
-                if len(estado["vias"]) >= MAX_VIAS:
-                    break
-                pts = [(n.lon, n.lat) for n in way.nodes if n.location.valid()]
-                if any(x0 <= lon <= x1 and y0 <= lat <= y1 for lon, lat in pts):
-                    estado["vias"].append({"path": pts})
-            estado["fin"] = True
-        except Exception as e:
-            estado["fin"] = True
-            estado["error"] = "No se pudo cargar el .pbf: " + str(e)
-
-    threading.Thread(target=cargar, daemon=True).start()
-    return estado
-
-
-@st.cache_resource
-def iniciar_calles():
-    return cargar_calles()
 
 
 def coords_camino(grafo, camino):
@@ -62,6 +23,38 @@ def coords_camino(grafo, camino):
         lugar = grafo.lugares[nombre]
         puntos.append([lugar.lon, lugar.lat])
     return puntos
+
+
+@st.cache_data(show_spinner=False)
+def geometria_calle(lon1, lat1, lon2, lat2):
+    # obtiene la geometria por calles usando OSRM (solo para dibujar)
+    url = (
+        "https://router.project-osrm.org/route/v1/driving/"
+        f"{lon1},{lat1};{lon2},{lat2}?overview=full&geometries=geojson"
+    )
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "edd-rutas/1.0"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        coords = data["routes"][0]["geometry"]["coordinates"]
+        return [[float(lon), float(lat)] for lon, lat in coords]
+    except Exception:
+        # si falla, se usa linea recta
+        return [[lon1, lat1], [lon2, lat2]]
+
+
+def coords_camino_calles(grafo, camino):
+    if len(camino) < 2:
+        return coords_camino(grafo, camino)
+    ruta = []
+    for i in range(len(camino) - 1):
+        a = grafo.lugares[camino[i]]
+        b = grafo.lugares[camino[i + 1]]
+        tramo = geometria_calle(a.lon, a.lat, b.lon, b.lat)
+        if ruta and tramo:
+            tramo = tramo[1:]  # evitar punto repetido
+        ruta.extend(tramo)
+    return ruta
 
 
 def mostrar_resultado(grafo, resultado):
@@ -75,7 +68,7 @@ def mostrar_resultado(grafo, resultado):
 
     st.write("**Recorrido:**", " -> ".join(resultado["camino"]))
     unidad = UNIDADES[resultado["criterio"]]
-    st.write("**Costo total:**", resultado["costo"], unidad)
+    st.write("**Costo total (aprox):**", resultado["costo"], unidad)
 
     # mostrar costos por tramo si existen
     if "costos_tramos" in resultado:
@@ -89,20 +82,11 @@ def mostrar_resultado(grafo, resultado):
             })
         st.table(datos)
 
-    return coords_camino(grafo, resultado["camino"])
+    return coords_camino_calles(grafo, resultado["camino"])
 
 
 def dibujar_mapa(grafo, ruta_coords):
-    estado = iniciar_calles()
-    vias = list(estado.get("vias", []))
-
     capas = []
-    # capa opcional de calles OSM
-    if len(vias) > 0:
-        capas.append(pdk.Layer(
-            "PathLayer", vias, get_path="path",
-            get_color=[180, 180, 200], width_min_pixels=1,
-        ))
 
     # puntos de todos los lugares
     puntos = []
@@ -135,14 +119,9 @@ def dibujar_mapa(grafo, ruta_coords):
         map_style=None,
     ))
 
-    if "error" in estado:
-        st.info(estado["error"])
-    elif not estado.get("fin", False):
-        st.caption("Cargando calles del .pbf...")
-
 
 # ---- interfaz ----
-st.title("Rutas turisticas de Lima")
+st.title("Rutas turisticas (sin tilde) de Lima")
 
 grafo = obtener_grafo()
 nombres = sorted(grafo.lugares.keys())

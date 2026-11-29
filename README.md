@@ -32,15 +32,9 @@ Cada conexion tiene 4 pesos y Dijkstra minimiza el criterio seleccionado:
 - Python >= 3.12
 - [uv](https://docs.astral.sh/uv/)
 
-## Obtener el mapa OSM (opcional)
+## Nota sobre el mapa
 
-La capa de calles del mapa es opcional. Si quieres mostrarla, descarga el archivo de Peru desde Geofabrik:
-
-1. Entra a https://download.geofabrik.de/south-america/peru.html
-2. Descarga `peru-latest.osm.pbf`
-3. Coloca el archivo en la raiz del proyecto con el nombre `peru-latest.osm.pbf`
-
-Si el archivo no existe, la aplicacion igual funciona y muestra solo la ruta calculada.
+La ruta se dibuja usando la geometría de calles obtenida desde OSRM solo para visualización. El cálculo de la ruta y los costos lo hace Dijkstra con el grafo del proyecto.
 
 ## Instalacion
 

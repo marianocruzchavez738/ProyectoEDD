@@ -8,7 +8,6 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "osmium>=4.3.2",
     "pydeck>=0.9.1",
     "streamlit>=1.66.1",
 ]
