@@ -121,7 +121,7 @@ def dibujar_mapa(grafo, ruta_coords):
 
 
 # ---- interfaz ----
-st.title("Rutas turísticasde Lima")
+st.title("Rutas turísticas de Lima")
 
 grafo = obtener_grafo()
 nombres = sorted(grafo.lugares.keys())
